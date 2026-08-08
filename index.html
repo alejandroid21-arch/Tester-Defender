@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juguetes vs Pesadillas - Nivel 1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+    <!-- HUD -->
+    <div class="ui-panel top-0 left-0 w-full p-4 flex justify-between items-start text-white">
+        <div class="flex gap-4">
+            <div class="bg-blue-900/80 border-2 border-blue-400 p-2 rounded-lg shadow-lg flex items-center gap-2">
+                <span class="text-2xl">💤</span>
+                <div>
+                    <div class="text-xs text-blue-200">Sueño (HP Base)</div>
+                    <div class="text-xl font-bold font-display" id="hp-display">20 / 20</div>
+                </div>
+            </div>
+            <div class="bg-yellow-900/80 border-2 border-yellow-400 p-2 rounded-lg shadow-lg flex items-center gap-2">
+                <span class="text-2xl">🪙</span>
+                <div>
+                    <div class="text-xs text-yellow-200">Oro</div>
+                    <div class="text-xl font-bold font-display" id="gold-display">100</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex gap-4">
+            <button id="btn-toggle-editor" class="interactive bg-emerald-700/80 hover:bg-emerald-600 border-2 border-emerald-400 p-2 rounded-lg shadow-lg flex items-center justify-center font-bold font-display text-sm transition">
+                🛠️ Editor
+            </button>
+            <button id="btn-speed" class="interactive bg-gray-700/80 hover:bg-gray-600 border-2 border-gray-400 p-2 rounded-lg shadow-lg flex items-center justify-center font-bold font-display text-xl min-w-[60px] transition hidden">
+                1x
+            </button>
+            <div class="bg-purple-900/80 border-2 border-purple-400 p-2 rounded-lg shadow-lg text-center min-w-[120px]">
+                <div class="text-xs text-purple-200">Oleada</div>
+                <div class="text-xl font-bold font-display" id="wave-display">1 / 6</div>
+                <button id="btn-next-wave" class="interactive mt-2 w-full bg-purple-500 hover:bg-purple-400 text-white font-bold py-1 px-2 rounded text-sm transition hidden">
+                    ▶️ Comenzar Oleada
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de herramientas del Editor (oculta hasta activar Modo Editor) -->
+    <div id="editor-toolbar" class="ui-panel interactive hidden bottom-0 left-0 w-full p-3 flex flex-col items-center gap-2">
+        <!-- Configuración general del nivel -->
+        <div class="bg-gray-900/90 border-2 border-gray-500 rounded-xl p-2 flex gap-3 items-center text-white text-xs">
+            <label class="flex items-center gap-1">⚙️ Oro inicial:
+                <input type="number" id="input-starting-gold" value="100" class="w-16 text-black rounded px-1">
+            </label>
+            <label class="flex items-center gap-1">
+                <input type="checkbox" id="input-test-mode">
+                🧪 Modo prueba (oro infinito)
+            </label>
+        </div>
+
+        <!-- Pestañas del editor -->
+        <div class="bg-gray-900/90 border-2 border-gray-500 rounded-xl p-1 flex gap-1">
+            <button id="editor-tab-geometry" class="tool-btn editor-tab-btn active">🗺️ Geometría</button>
+            <button id="editor-tab-waves" class="tool-btn editor-tab-btn">🌊 Oleadas</button>
+            <button id="editor-tab-enemies" class="tool-btn editor-tab-btn">👹 Enemigos</button>
+        </div>
+
+        <div class="flex justify-center items-center gap-2 flex-wrap">
+        <div id="geometry-tools" class="bg-gray-900/90 border-2 border-gray-500 rounded-xl p-2 flex gap-2 items-center flex-wrap">
+            <button id="tool-select" class="tool-btn active" title="Seleccionar / Mover">↖️ Mover</button>
+            <button id="tool-path" class="tool-btn" title="Dibujar ruta">🛤️ Ruta</button>
+            <button id="tool-spot" class="tool-btn" title="Poner spot de construcción">📍 Spot</button>
+            <button id="tool-delete" class="tool-btn" title="Borrar punto o spot">🗑️ Borrar</button>
+            <span class="w-px h-8 bg-gray-600 mx-1"></span>
+            <button id="btn-finish-path" class="tool-btn hidden" style="background:#22c55e; color:#fff;">✅ Terminar Ruta</button>
+            <button id="btn-grid-toggle" class="tool-btn active" title="Activar/Desactivar snap a grilla (mantené Alt para libre)">#️⃣ Grilla</button>
+            <button id="btn-clear-level" class="tool-btn" style="background:#ef4444; color:#fff;" title="Borrar todo el nivel">🧹 Limpiar</button>
+        </div>
+        <div class="bg-gray-900/90 border-2 border-gray-500 rounded-xl p-2 text-white text-xs max-w-xs" id="editor-hint">
+            Elegí "Ruta" y hacé click para agregar puntos. Tocá "Terminar Ruta" cuando termines.
+        </div>
+        </div>
+
+        <!-- Lista de rutas del nivel: renombrar / borrar cada una por completo -->
+        <div class="bg-gray-900/90 border-2 border-gray-500 rounded-xl p-2 flex gap-2 items-center flex-wrap text-white text-xs" id="path-list">
+        </div>
+    </div>
+
+    <!-- Panel lateral: Editor de Oleadas -->
+    <div id="wave-editor-panel" class="ui-panel interactive hidden top-0 right-0 h-full w-80 bg-gray-900/95 border-l-4 border-purple-500 p-4 overflow-y-auto text-white">
+        <h3 class="font-display text-lg mb-3">🌊 Editor de Oleadas</h3>
+        <div id="wave-list" class="flex flex-col gap-3"></div>
+        <button id="btn-add-wave" class="tool-btn w-full mt-3" style="background:#a855f7; color:#fff;">+ Agregar Oleada</button>
+    </div>
+
+    <!-- Panel lateral: Editor de Enemigos -->
+    <div id="enemy-editor-panel" class="ui-panel interactive hidden top-0 right-0 h-full w-80 bg-gray-900/95 border-l-4 border-red-500 p-4 overflow-y-auto text-white">
+        <h3 class="font-display text-lg mb-3">👹 Editor de Enemigos</h3>
+
+        <div class="bg-white/5 border border-white/15 rounded-lg p-2 mb-3 text-xs">
+            <div class="font-bold mb-1">🛡️ % de resistencia por nivel (global)</div>
+            <div class="text-gray-400 mb-1">Cambiar esto afecta a TODOS los enemigos con ese nivel asignado.</div>
+            <div class="flex gap-2">
+                <label class="flex items-center gap-1">Nivel 1 <input type="number" id="resist-level-1" class="w-14 text-black rounded px-1" value="25">%</label>
+                <label class="flex items-center gap-1">Nivel 2 <input type="number" id="resist-level-2" class="w-14 text-black rounded px-1" value="50">%</label>
+                <label class="flex items-center gap-1">Nivel 3 <input type="number" id="resist-level-3" class="w-14 text-black rounded px-1" value="75">%</label>
+            </div>
+        </div>
+
+        <div id="enemy-list" class="flex flex-col gap-3"></div>
+        <button id="btn-add-enemy" class="tool-btn w-full mt-3" style="background:#ef4444; color:#fff;">+ Nuevo Enemigo</button>
+    </div>
+
+    <!-- Menú de Construcción (Aparece al hacer clic en un spot) -->
+    <div id="build-menu">
+        <!-- Rápida (Arriba) -->
+        <button class="build-btn" data-type="rapida" style="top: 10px; left: 75px;" onmouseenter="showTooltip('Figura de Acción (Rápida)<br>Dmg: 10 | Atk: 2/s', event)" onmouseleave="hideTooltip()">
+            🔫
+            <div class="cost-badge">30</div>
+        </button>
+        <!-- Área (Derecha Superior) -->
+        <button class="build-btn" data-type="area" style="top: 40px; left: 135px;" onmouseenter="showTooltip('Catapulta (Área)<br>Dmg: 30 (Splash) | Atk: 0.5/s', event)" onmouseleave="hideTooltip()">
+            💣
+            <div class="cost-badge">70</div>
+        </button>
+        <!-- Melee (Derecha Inferior) -->
+        <button class="build-btn" data-type="melee" style="top: 110px; left: 115px;" onmouseenter="showTooltip('Fuerte (Bloqueo)<br>2 Soldados | HP: 25 | Dmg: 4', event)" onmouseleave="hideTooltip()">
+            🏰
+            <div class="cost-badge">50</div>
+        </button>
+        <!-- Mágica (Izquierda Inferior) -->
+        <button class="build-btn" data-type="magica" style="top: 110px; left: 35px;" onmouseenter="showTooltip('Linterna (Mágica)<br>Dmg: 50 (Perfora) | Atk: 0.4/s', event)" onmouseleave="hideTooltip()">
+            🔦
+            <div class="cost-badge">60</div>
+        </button>
+        <!-- Soporte (Izquierda Superior) -->
+        <button class="build-btn" data-type="soporte" style="top: 40px; left: 15px;" onmouseenter="showTooltip('Bote de Slime (Soporte)<br>Aura: Ralentiza 15%', event)" onmouseleave="hideTooltip()">
+            🧪
+            <div class="cost-badge">60</div>
+        </button>
+    </div>
+
+    <!-- Tooltip -->
+    <div id="tooltip"></div>
+
+    <!-- Pantallas de Fin de Juego -->
+    <div id="game-over" class="ui-panel interactive inset-0 bg-black/80 hidden flex-col justify-center items-center text-white">
+        <h1 class="text-6xl text-red-500 mb-4 shadow-black drop-shadow-lg">¡EL NIÑO DESPERTÓ!</h1>
+        <p class="text-xl mb-8">Las pesadillas ganaron esta vez.</p>
+        <button onclick="location.reload()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-8 rounded-full text-xl shadow-lg border-2 border-white">
+            Reintentar Nivel
+        </button>
+    </div>
+
+    <div id="victory" class="ui-panel interactive inset-0 bg-black/80 hidden flex-col justify-center items-center text-white">
+        <h1 class="text-6xl text-yellow-400 mb-4 shadow-black drop-shadow-lg">¡DULCES SUEÑOS!</h1>
+        <p class="text-xl mb-4">Nivel 1 completado con éxito.</p>
+        <div id="stars-display" class="text-5xl mb-8 tracking-widest text-gray-600">
+            ★★★
+        </div>
+        <button onclick="location.reload()" class="bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-8 rounded-full text-xl shadow-lg border-2 border-white">
+            Jugar de Nuevo
+        </button>
+    </div>
+
+    <!-- Botón Inicio -->
+    <div id="start-screen" class="ui-panel interactive inset-0 bg-black/60 flex flex-col justify-center items-center text-white backdrop-blur-sm">
+        <h1 class="text-5xl text-blue-400 mb-2 shadow-black drop-shadow-lg">JUGUETES VS PESADILLAS</h1>
+        <h2 class="text-2xl text-purple-300 mb-8 font-display">Stage 1: El Cuarto</h2>
+        <button id="btn-start" class="bg-yellow-500 hover:bg-yellow-400 text-black font-display py-4 px-10 rounded-full text-2xl shadow-[0_0_15px_rgba(234,179,8,0.5)] border-4 border-yellow-200 transition transform hover:scale-105">
+            ¡DEFENDER!
+        </button>
+    </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

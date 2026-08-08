@@ -1,0 +1,150 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700&display=swap');
+
+body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #1a1a2e; /* Fondo oscuro exterior */
+    font-family: 'Nunito', sans-serif;
+    user-select: none;
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+canvas {
+    background-color: #2a2a4a; /* Color base del "cuarto" */
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.ui-panel {
+    position: absolute;
+    pointer-events: none;
+}
+
+.interactive {
+    pointer-events: auto;
+}
+
+h1, h2, h3, .font-display {
+    font-family: 'Fredoka One', cursive;
+}
+
+/* Menú de construcción circular */
+#build-menu {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: none;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.build-btn {
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #333;
+    cursor: pointer;
+    pointer-events: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    transition: transform 0.1s;
+}
+
+.build-btn:hover {
+    transform: scale(1.1);
+}
+
+.build-btn.disabled {
+    filter: grayscale(100%);
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.cost-badge {
+    position: absolute;
+    bottom: -10px;
+    background: #fbbf24;
+    color: #000;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 2px 6px;
+    border-radius: 10px;
+    border: 1px solid #000;
+}
+
+/* Barra de herramientas del Editor */
+.tool-btn {
+    background: #374151;
+    color: #d1d5db;
+    border: 2px solid #4b5563;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.1s;
+}
+
+.tool-btn:hover {
+    background: #4b5563;
+}
+
+.tool-btn.active {
+    background: #3b82f6;
+    border-color: #93c5fd;
+    color: #fff;
+}
+
+/* Tarjetas del editor de Enemigos / Oleadas */
+.enemy-card, .wave-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    padding: 8px;
+}
+
+.enemy-card input[type="text"],
+.enemy-card input[type="number"],
+.group-row select,
+.group-row input[type="number"] {
+    background: #1f2937;
+    color: #fff;
+    border: 1px solid #4b5563;
+    border-radius: 4px;
+    padding: 2px 4px;
+}
+
+.enemy-card input[type="number"] { width: 100%; }
+.enemy-card label { display: flex; flex-direction: column; gap: 2px; color: #d1d5db; }
+.enemy-card input[type="color"] { width: 100%; height: 22px; padding: 0; border: none; }
+
+/* Tooltip */
+#tooltip {
+    display: none;
+    position: absolute;
+    background: rgba(0,0,0,0.8);
+    color: white;
+    padding: 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    pointer-events: none;
+    z-index: 20;
+    white-space: nowrap;
+}
